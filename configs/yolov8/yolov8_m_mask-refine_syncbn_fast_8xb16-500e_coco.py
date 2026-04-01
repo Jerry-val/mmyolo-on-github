@@ -1,8 +1,6 @@
 _base_ = './yolov8_s_mask-refine_syncbn_fast_8xb16-500e_coco.py'
 
-# This config use refining bbox and `YOLOv5CopyPaste`.
-# Refining bbox means refining bbox by mask while loading annotations and
-# transforming after `YOLOv5RandomAffine`
+# This config uses bbox refinement together with `YOLOv5CopyPaste`.
 
 # ========================modified parameters======================
 deepen_factor = 0.67
@@ -46,7 +44,6 @@ mosaic_affine_transform = [
         max_shear_degree=0.0,
         max_aspect_ratio=100.,
         scaling_ratio_range=(1 - affine_scale, 1 + affine_scale),
-        # img_scale is (width, height)
         border=(-img_scale[0] // 2, -img_scale[1] // 2),
         border_val=(114, 114, 114),
         min_area_ratio=_base_.min_area_ratio,

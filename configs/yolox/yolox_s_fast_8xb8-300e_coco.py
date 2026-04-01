@@ -2,15 +2,15 @@ _base_ = ['../_base_/default_runtime.py', 'yolox_p5_tta.py']
 
 # ========================Frequently modified parameters======================
 # -----data related-----
-data_root = 'data/coco/'  # Root path of data
+data_root = 'data/cat/'  # Root path of data
 # path of train annotation file
-train_ann_file = 'annotations/instances_train2017.json'
-train_data_prefix = 'train2017/'  # Prefix of train image path
+train_ann_file = 'labels/dataset.json'
+train_data_prefix = 'images/'
 # path of val annotation file
-val_ann_file = 'annotations/instances_val2017.json'
-val_data_prefix = 'val2017/'  # Prefix of train image path
+val_ann_file = 'labels/dataset.json'
+val_data_prefix = 'images/'
 
-num_classes = 80  # Number of classes for classification
+num_classes = 1  # Number of classes for classification
 # Batch size of a single GPU during training
 train_batch_size_per_gpu = 8
 # Worker to pre-fetch data for each single GPU during tarining
@@ -20,7 +20,7 @@ persistent_workers = True
 
 # -----train val related-----
 # Base learning rate for optim_wrapper. Corresponding to 8xb16=64 bs
-base_lr = 0.01
+base_lr = 0.04
 max_epochs = 300  # Maximum training epochs
 
 model_test_cfg = dict(
@@ -100,37 +100,37 @@ model = dict(
         act_cfg=dict(type='SiLU', inplace=True),
     ),
     neck=dict(
-        type='YOLOXPAFPN',
-        deepen_factor=deepen_factor,
-        widen_factor=widen_factor,
-        in_channels=[256, 512, 1024],
-        out_channels=256,
-        norm_cfg=norm_cfg,
-        act_cfg=dict(type='SiLU', inplace=True)),
+        type='YOLOXPAFPN',#这部分的配置，主要负责将高精度的细节向下传，将低精度的识别向上传
+        deepen_factor=deepen_factor,#深度因子
+        widen_factor=widen_factor,#宽度因子
+        in_channels=[256, 512, 1024],#通道数
+        out_channels=256,#输出通道数
+        norm_cfg=norm_cfg,#配置文件
+        act_cfg=dict(type='SiLU', inplace=True)),#激活函数
     bbox_head=dict(
         type='YOLOXHead',
         head_module=dict(
-            type='YOLOXHeadModule',
-            num_classes=num_classes,
-            in_channels=256,
-            feat_channels=256,
-            widen_factor=widen_factor,
-            stacked_convs=2,
-            featmap_strides=(8, 16, 32),
-            use_depthwise=False,
+            type='YOLOXHeadModule',#使用yOLOX自己的解耦头
+            num_classes=num_classes,#分类类别数量
+            in_channels=256,#进入的通道数
+            feat_channels=256,#解耦头输出的通道数
+            widen_factor=widen_factor,#深度因子
+            stacked_convs=2,#各自用了两层的卷积网络去完成分类和回归任务，这里就是深度因子
+            featmap_strides=(8, 16, 32),#步长，换而言之就是缩小倍数
+            use_depthwise=False,#深度可分离卷积，加快速度
             norm_cfg=norm_cfg,
-            act_cfg=dict(type='SiLU', inplace=True),
+            act_cfg=dict(type='SiLU', inplace=True),#激活函数
         ),
         loss_cls=dict(
-            type='mmdet.CrossEntropyLoss',
-            use_sigmoid=True,
-            reduction='sum',
-            loss_weight=loss_cls_weight),
+            type='mmdet.CrossEntropyLoss',#使用交叉熵损失
+            use_sigmoid=True,#允许存在多种类别的预测
+            reduction='sum',#所有预测框的总和加起来作为总误差
+            loss_weight=loss_cls_weight),#损失函数的权重
         loss_bbox=dict(
-            type='mmdet.IoULoss',
-            mode='square',
+            type='mmdet.IoULoss',#交并比损失
+            mode='square',#
             eps=1e-16,
-            reduction='sum',
+            reduction='sum',#同上
             loss_weight=loss_bbox_weight),
         loss_obj=dict(
             type='mmdet.CrossEntropyLoss',
@@ -138,7 +138,7 @@ model = dict(
             reduction='sum',
             loss_weight=loss_obj_weight),
         loss_bbox_aux=dict(
-            type='mmdet.L1Loss',
+            type='mmdet.L1Loss',#辅助边界框损失，若全为0则无法提供修正方向
             reduction='sum',
             loss_weight=loss_bbox_aux_weight)),
     train_cfg=dict(
@@ -153,7 +153,7 @@ pre_transform = [
     dict(type='LoadAnnotations', with_bbox=True)
 ]
 
-train_pipeline_stage1 = [
+train_pipeline_stage1 = [#导入并且进行数据增强
     *pre_transform,
     dict(
         type='Mosaic',
@@ -183,7 +183,7 @@ train_pipeline_stage1 = [
                    'flip_direction'))
 ]
 
-train_pipeline_stage2 = [
+train_pipeline_stage2 = [#
     *pre_transform,
     dict(type='mmdet.Resize', scale=img_scale, keep_ratio=True),
     dict(
@@ -206,8 +206,8 @@ train_dataloader = dict(
     num_workers=train_num_workers,
     persistent_workers=persistent_workers,
     pin_memory=True,
-    collate_fn=dict(type='yolov5_collate'),
-    sampler=dict(type='DefaultSampler', shuffle=True),
+    collate_fn=dict(type='yolov5_collate'),#打包成一个张量
+    sampler=dict(type='DefaultSampler', shuffle=True),#抽样员
     dataset=dict(
         type=dataset_type,
         data_root=data_root,
@@ -222,12 +222,12 @@ test_pipeline = [
     dict(
         type='mmdet.Pad',
         pad_to_square=True,
-        pad_val=dict(img=(114.0, 114.0, 114.0))),
+        pad_val=dict(img=(114.0, 114.0, 114.0))),#补成正方形
     dict(type='LoadAnnotations', with_bbox=True, _scope_='mmdet'),
     dict(
         type='mmdet.PackDetInputs',
         meta_keys=('img_id', 'img_path', 'ori_shape', 'img_shape',
-                   'scale_factor'))
+                   'scale_factor'))#把坐标反过来算回去
 ]
 
 val_dataloader = dict(
@@ -262,9 +262,9 @@ optim_wrapper = dict(
     optimizer=dict(
         type='SGD',
         lr=base_lr,
-        momentum=0.9,
-        weight_decay=weight_decay,
-        nesterov=True),
+        momentum=0.9,#动量法，利用惯性冲破局部最优解
+        weight_decay=weight_decay,#权重衰减
+        nesterov=True),#加速梯度算法
     paramwise_cfg=dict(norm_decay_mult=0., bias_decay_mult=0.))
 
 # learning rate

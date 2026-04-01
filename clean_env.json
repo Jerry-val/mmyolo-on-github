@@ -1,0 +1,9 @@
+﻿{
+  "torch": "2.10.0+cpu",
+  "cuda": false,
+  "mmcv": "NOT FOUND",
+  "mmengine": "NOT FOUND",
+  "mmdet": "NOT FOUND",
+  "mmyolo": "NOT FOUND",
+  "triton": "NOT FOUND"
+}
