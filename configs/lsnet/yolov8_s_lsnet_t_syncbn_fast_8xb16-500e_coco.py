@@ -3,8 +3,16 @@ _base_ = '../yolov8/yolov8_s_syncbn_fast_8xb16-500e_coco.py'
 # LSNet backbone option for YOLOv8-S.
 # Change `lsnet_arch` to `lsnet_s` or `lsnet_b` if you want a larger variant.
 lsnet_arch = 'lsnet_t'
-# Example: dict(type='Pretrained', checkpoint='path/to/lsnet_backbone.pth')
-lsnet_init_cfg = None
+# Set this to your LSNet-T backbone checkpoint if you want to load pretrained
+# weights. We only freeze the backbone when a checkpoint is actually provided,
+# so we do not accidentally freeze random initialization.
+backbone_checkpoint = None
+freeze_lsnet_backbone = True
+lsnet_init_cfg = (
+    dict(type='Pretrained', checkpoint=backbone_checkpoint)
+    if backbone_checkpoint else None)
+lsnet_frozen_stages = (
+    4 if freeze_lsnet_backbone and backbone_checkpoint else -1)
 lsnet_channels = {
     'lsnet_t': [128, 256, 384],
     'lsnet_s': [192, 320, 448],
@@ -28,7 +36,7 @@ model = dict(
         arch=lsnet_arch,
         init_cfg=lsnet_init_cfg,
         out_indices=(1, 2, 3),
-        frozen_stages=-1,
+        frozen_stages=lsnet_frozen_stages,
         norm_eval=True),
     neck=dict(
         in_channels=lsnet_channels,

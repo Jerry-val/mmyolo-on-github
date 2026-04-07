@@ -109,6 +109,11 @@ data
 .idea
 .DS_Store
 
+# local datasets
+DOTA_yolo/images/
+DOTA_yolo/labels/
+DOTA_yolo/annotations/
+
 # custom
 *.pkl
 *.pkl.json

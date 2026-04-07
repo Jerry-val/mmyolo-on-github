@@ -1,9 +1,12 @@
 _base_ = '../yolov8/yolov8_s_syncbn_fast_8xb16-500e_coco.py'
 
 lsnet_arch = 'lsnet_s'
+backbone_checkpoint = 'checkpoints/lsnet_s_backbone_mmyolo.pth'
+freeze_lsnet_backbone = True
 lsnet_init_cfg = dict(
     type='Pretrained',
-    checkpoint='checkpoints/lsnet_s_backbone_mmyolo.pth')
+    checkpoint=backbone_checkpoint)
+lsnet_frozen_stages = 4 if freeze_lsnet_backbone else -1
 lsnet_channels = {
     'lsnet_t': [128, 256, 384],
     'lsnet_s': [192, 320, 448],
@@ -26,7 +29,7 @@ model = dict(
         arch=lsnet_arch,
         init_cfg=lsnet_init_cfg,
         out_indices=(1, 2, 3),
-        frozen_stages=-1,
+        frozen_stages=lsnet_frozen_stages,
         norm_eval=True),
     neck=dict(
         in_channels=lsnet_channels,
